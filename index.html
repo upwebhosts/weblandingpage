@@ -659,12 +659,18 @@
 
   <!-- LIGHTBOX MODAL FOR TESTIMONIAL SCREENSHOTS -->
   <div id="lightbox" class="fixed inset-0 z-50 bg-black/90 hidden backdrop-blur-md items-center justify-center p-4" onclick="closeLightbox()">
-    <button type="button" class="absolute top-4 right-4 text-white text-3xl font-bold hover:text-amber-400">&times;</button>
+    <button type="button" aria-label="Close preview" class="absolute top-4 right-4 text-white text-3xl font-bold hover:text-amber-400">&times;</button>
     <img id="lightbox-img" src="" alt="Zoomed Testimonial" class="max-h-[90vh] max-w-[95vw] rounded-lg shadow-2xl object-contain">
   </div>
 
   <!-- JAVASCRIPT LOGIC -->
   <script>
+    function trackPixel(eventName, params) {
+      if (typeof window.fbq === 'function') {
+        window.fbq('track', eventName, params);
+      }
+    }
+
     // 1. Lightbox Image Modal
     function openLightbox(url) {
       document.getElementById('lightbox-img').src = url;
@@ -704,7 +710,9 @@
       const el = document.getElementById(elementId);
       if (!el) return;
       const accNum = el.innerText.trim();
-      navigator.clipboard.writeText(accNum);
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(accNum).catch(() => {});
+      }
       alert('Account number copied to clipboard: ' + accNum);
     }
 
@@ -715,11 +723,13 @@
       const email = document.getElementById('paystack-email').value;
       const phone = document.getElementById('paystack-phone').value;
 
-      if (typeof window.fbq === 'function') {
-        window.fbq('track', 'InitiateCheckout', { value: 2999.00, currency: 'NGN' });
-      }
+      trackPixel('InitiateCheckout', {
+        value: 2999.00,
+        currency: 'NGN',
+        content_name: 'Smartphone Web Design Masterclass (Paystack)'
+      });
 
-      let handler = PaystackPop.setup({
+      const handler = PaystackPop.setup({
         key: 'pk_live_89142bfda595addc4c4844d5b84fdf3c3d51f747',
         email: email,
         amount: 2999 * 100,
@@ -732,8 +742,15 @@
           ]
         },
         callback: function(response) {
+          trackPixel('Purchase', {
+            value: 2999.00,
+            currency: 'NGN',
+            order_id: response.reference
+          });
           alert('Payment Successful! Reference: ' + response.reference);
-          window.location.href = "https://chat.whatsapp.com/EbS35m5R8De7mboCnEqmM2";
+          setTimeout(() => {
+            window.location.href = "https://chat.whatsapp.com/EbS35m5R8De7mboCnEqmM2";
+          }, 400);
         },
         onClose: function() {
           alert('Transaction cancelled.');
@@ -748,6 +765,12 @@
       const name = document.getElementById('manual-name').value.trim();
       const phone = document.getElementById('manual-phone').value.trim();
 
+      trackPixel('InitiateCheckout', {
+        value: 2999.00,
+        currency: 'NGN',
+        content_name: 'Smartphone Web Design Masterclass (Bank Transfer)'
+      });
+
       const whatsappNum = "2348054550907";
       const message =
         `Hello Mr. Isreal Apeh,\n\n` +
@@ -756,7 +779,9 @@
         `Phone: ${phone}\n\n` +
         `I am attaching my receipt screenshot/PDF in this chat now to confirm my payment.`;
 
-      window.open(`https://wa.me/${whatsappNum}?text=${encodeURIComponent(message)}`, '_blank');
+      setTimeout(() => {
+        window.open(`https://wa.me/${whatsappNum}?text=${encodeURIComponent(message)}`, '_blank');
+      }, 250);
     }
 
     // 6. Countdown Timer Logic
